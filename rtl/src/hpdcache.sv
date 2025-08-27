@@ -155,18 +155,20 @@ import hpdcache_pkg::*;
     //  {{{
     typedef struct packed {
         //  Cacheline state
-        //  Encoding: {valid, wb, dirty, fetch}
-        //            {0,X,X,0}: Invalid
-        //            {0,X,X,1}: Invalid and Fetching
-        //            {1,X,X,1}: Valid and Fetching (cacheline being replaced is accessible)
-        //            {1,0,0,0}: Write-through
-        //            {1,1,0,0}: Write-back (clean)
-        //            {1,1,1,0}: Write-back (dirty)
+        //  Encoding: {valid, wb, dirty, fetch, pinned}
+        //            {0,X,X,0,X}: Invalid
+        //            {0,X,X,1,X}: Invalid and Fetching
+        //            {1,X,X,1,0}: Valid and Fetching (cacheline being replaced is accessible)
+        //            {1,0,0,0,0}: Write-through SHOULDNT BE USED
+        //            {1,1,0,0,0}: Write-back (clean)
+        //            {1,1,1,0,0}: Write-back (dirty)
+        //            {1,X,X,X,1}: Pinned (cacheline cannot be replaced)
         //  {{{
         logic valid; //  valid cacheline
         logic wback; //  cacheline in write-back mode
         logic dirty; //  cacheline is locally modified (memory is obsolete)
         logic fetch; //  cacheline is reserved for a new cacheline being fetched
+        logic pinned; //  cacheline is pinned (cannot be replaced)
         //  }}}
 
         //  Cacheline address tag
@@ -302,6 +304,7 @@ import hpdcache_pkg::*;
     logic                  cmo_dir_updt_wback;
     logic                  cmo_dir_updt_dirty;
     logic                  cmo_dir_updt_fetch;
+    logic                  cmo_dir_updt_pinned;
     hpdcache_tag_t         cmo_dir_updt_tag;
     logic                  cmo_wait;
     logic                  cmo_flush_alloc;
@@ -622,6 +625,7 @@ import hpdcache_pkg::*;
         .cmo_dir_updt_wback_i               (cmo_dir_updt_wback),
         .cmo_dir_updt_dirty_i               (cmo_dir_updt_dirty),
         .cmo_dir_updt_fetch_i               (cmo_dir_updt_fetch),
+        .cmo_dir_updt_pinned_i              (cmo_dir_updt_pinned),
         .cmo_dir_updt_tag_i                 (cmo_dir_updt_tag),
         .cmo_core_rsp_ready_o               (cmo_core_rsp_ready),
         .cmo_core_rsp_valid_i               (cmo_core_rsp_valid),
@@ -965,6 +969,7 @@ import hpdcache_pkg::*;
         .dir_updt_wback_o              (cmo_dir_updt_wback),
         .dir_updt_dirty_o              (cmo_dir_updt_dirty),
         .dir_updt_fetch_o              (cmo_dir_updt_fetch),
+        .dir_updt_pinned_o             (cmo_dir_updt_pinned),
         .dir_updt_tag_o                (cmo_dir_updt_tag),
 
         .flush_empty_i                 (flush_empty),

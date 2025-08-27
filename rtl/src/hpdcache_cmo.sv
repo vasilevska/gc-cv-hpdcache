@@ -107,6 +107,7 @@ import hpdcache_pkg::*;
     output logic                  dir_updt_wback_o,
     output logic                  dir_updt_dirty_o,
     output logic                  dir_updt_fetch_o,
+    output logic                  dir_updt_pinned_o,
     output hpdcache_tag_t         dir_updt_tag_o,
     // }}}
 
@@ -238,6 +239,7 @@ import hpdcache_pkg::*;
         dir_updt_wback_o = 1'b0;
         dir_updt_dirty_o = 1'b0;
         dir_updt_fetch_o = 1'b0;
+        dir_updt_pinned_o = 1'b0;
         dir_updt_tag_o   = '0;
 
         wbuf_flush_all_o = 1'b0;
@@ -359,6 +361,7 @@ import hpdcache_pkg::*;
                         dir_updt_wback_o = 1'b0;
                         dir_updt_dirty_o = 1'b0;
                         dir_updt_fetch_o = 1'b0;
+                        dir_updt_pinned_o = 1'b0;
                         dir_updt_tag_o   = '0;
 
                         core_rsp_send_d = core_rsp_rok;
@@ -377,6 +380,7 @@ import hpdcache_pkg::*;
                         dir_updt_wback_o = 1'b0;
                         dir_updt_dirty_o = 1'b0;
                         dir_updt_fetch_o = 1'b0;
+                        dir_updt_pinned_o = 1'b0;
                         dir_updt_tag_o   = '0;
                         cmoh_set_incr   = 1'b1;
                         if (cmoh_set_last) begin
@@ -415,6 +419,7 @@ import hpdcache_pkg::*;
                     dir_updt_wback_o = ~cmoh_flush_req_inval_q & dir_check_entry_wback_i;
                     dir_updt_dirty_o = 1'b0;
                     dir_updt_fetch_o = 1'b0;
+                    dir_updt_pinned_o = 1'b0;
                     dir_updt_tag_o   = dir_check_entry_tag_i;
 
                     cmoh_flush_req_set = cmoh_flush_req_set_q;
@@ -452,6 +457,7 @@ import hpdcache_pkg::*;
                     dir_updt_wback_o = ~cmoh_flush_req_inval_q & dir_check_entry_wback_i;
                     dir_updt_dirty_o = 1'b0;
                     dir_updt_fetch_o = 1'b0;
+                    dir_updt_pinned_o = 1'b0;
                     dir_updt_tag_o   = dir_check_entry_tag_i;
                     cmoh_flush_req_set = cmoh_flush_req_set_q;
                     cmoh_flush_req_way = cmoh_flush_req_way_q;
@@ -490,6 +496,7 @@ import hpdcache_pkg::*;
                     dir_updt_wback_o = ~cmoh_flush_req_inval_q & dir_check_nline_wback_i;
                     dir_updt_dirty_o = 1'b0;
                     dir_updt_fetch_o = 1'b0;
+                    dir_updt_pinned_o = 1'b0;
                     dir_updt_tag_o   = cmoh_tag;
                     cmoh_flush_req_set = cmoh_set;
                     cmoh_flush_req_tag = cmoh_tag;

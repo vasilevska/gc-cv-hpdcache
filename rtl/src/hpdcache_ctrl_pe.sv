@@ -109,11 +109,13 @@ module hpdcache_ctrl_pe
     input  logic                   st2_dir_updt_wback_i,
     input  logic                   st2_dir_updt_dirty_i,
     input  logic                   st2_dir_updt_fetch_i,
+    input  logic                   st2_dir_updt_pinned_i,
     output logic                   st2_dir_updt_o,
     output logic                   st2_dir_updt_valid_o,
     output logic                   st2_dir_updt_wback_o,
     output logic                   st2_dir_updt_dirty_o,
     output logic                   st2_dir_updt_fetch_o,
+    output logic                   st2_dir_updt_pinned_o,
     //   }}}
 
     //   Replay
@@ -297,6 +299,7 @@ module hpdcache_ctrl_pe
         st2_dir_updt_wback_o                = st2_dir_updt_wback_i;
         st2_dir_updt_dirty_o                = st2_dir_updt_dirty_i;
         st2_dir_updt_fetch_o                = st2_dir_updt_fetch_i;
+        st2_dir_updt_pinned_o               = st2_dir_updt_pinned_i;
 
         st2_nop                             = 1'b0;
 
@@ -460,6 +463,8 @@ module hpdcache_ctrl_pe
                         end
 
                         //  Process the AMO request
+
+                        // TODO: add here to not flush if pinned
                         else begin
                             uc_req_valid_o = 1'b1;
                             st1_nop = 1'b1;

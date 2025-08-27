@@ -52,6 +52,7 @@ import hpdcache_pkg::*;
     input  way_vector_t           sel_dir_wback_i, /* unused */
     input  way_vector_t           sel_dir_dirty_i,
     input  way_vector_t           sel_dir_fetch_i,
+    input  way_vector_t           sel_dir_pinned_i,
     input  set_t                  sel_victim_set_i, /* unused */
     output way_vector_t           sel_victim_way_o
 );
@@ -60,7 +61,7 @@ import hpdcache_pkg::*;
     //  Internal signals and registers
     //  {{{
     logic         unused_available, rand_available, clean_available, dirty_available;
-    way_vector_t  unused_ways, rand_ways, clean_ways, dirty_ways;
+    way_vector_t  unused_ways, rand_ways, clean_ways, dirty_ways, base_pool, final_pool, unpinned_pool;
     way_vector_t  unused_victim_way, rand_victim_way, clean_victim_way, dirty_victim_way;
     logic [7:0]   lfsr_val;
     //  }}}
@@ -68,9 +69,20 @@ import hpdcache_pkg::*;
     //  Victim way selection
     //  {{{
     assign unused_ways = ~sel_dir_fetch_i & ~sel_dir_valid_i;
-    assign rand_ways   = ~sel_dir_fetch_i &  sel_dir_valid_i &  rand_victim_way;
-    assign clean_ways  = ~sel_dir_fetch_i &  sel_dir_valid_i & ~sel_dir_dirty_i;
-    assign dirty_ways  = ~sel_dir_fetch_i &  sel_dir_valid_i &  sel_dir_dirty_i;
+
+    // new for pinning
+    // all ways that are valid and not fetch in progress
+    assign  base_pool  = ~sel_dir_fetch_i & sel_dir_valid_i;
+    // from those, remove pinned ways
+    assign  unpinned_pool = base_pool & ~sel_dir_pinned_i;
+
+    // if there are unpinned ways use them, otherwise use base pool
+    // TODO: remove this when figure out how to unpin
+    assign final_pool    = (|unpinned_pool) ? unpinned_pool : base_pool;
+
+    assign rand_ways   = final_pool &  rand_victim_way;
+    assign clean_ways  = final_pool & ~sel_dir_dirty_i;
+    assign dirty_ways  = final_pool &  sel_dir_dirty_i;
 
     hpdcache_lfsr #(.WIDTH(8))
         lfsr_i(
@@ -106,7 +118,7 @@ import hpdcache_pkg::*;
         );
 
     assign unused_available = |unused_ways;
-    assign rand_available   = |rand_ways;
+    assign rand_available   = |final_pool; // always true if there is at least one valid way
     assign clean_available  = |clean_ways;
     assign dirty_available  = |dirty_ways;
 
@@ -114,7 +126,7 @@ import hpdcache_pkg::*;
     begin : victim_way_selection_comb
         priority case (1'b1)
             unused_available: sel_victim_way_o = unused_victim_way;
-            rand_available:   sel_victim_way_o = rand_victim_way;
+            rand_available:   sel_victim_way_o = rand_victim_way | final_pool; // mask with final pool to avoid selecting pinned way if unpinned exists
             clean_available:  sel_victim_way_o = clean_victim_way;
             dirty_available:  sel_victim_way_o = dirty_victim_way;
             default:          sel_victim_way_o = '0;

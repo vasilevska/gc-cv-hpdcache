@@ -82,6 +82,7 @@ import hpdcache_pkg::*;
     input  logic                                dir_updt_wback_i,
     input  logic                                dir_updt_dirty_i,
     input  logic                                dir_updt_fetch_i,
+    input  logic                                dir_updt_pinned_i,
 
     input  logic                                dir_amo_match_i,
     input  hpdcache_set_t                       dir_amo_match_set_i,
@@ -131,6 +132,7 @@ import hpdcache_pkg::*;
     input  logic                                dir_cmo_updt_wback_i,
     input  logic                                dir_cmo_updt_dirty_i,
     input  logic                                dir_cmo_updt_fetch_i,
+    input  logic                                dir_cmo_updt_pinned_i,
     //      }}}
 
     //      DATA array access interface
@@ -298,6 +300,7 @@ import hpdcache_pkg::*;
     logic                [HPDcacheCfg.u.ways-1:0] dir_wback;
     logic                [HPDcacheCfg.u.ways-1:0] dir_dirty;
     logic                [HPDcacheCfg.u.ways-1:0] dir_fetch;
+    logic                [HPDcacheCfg.u.ways-1:0] dir_pinned;
 
     hpdcache_data_addr_t                       data_addr;
     hpdcache_data_enable_t                     data_cs;
@@ -472,10 +475,14 @@ import hpdcache_pkg::*;
 
             //  Cache directory update
             dir_refill_i: begin
+                hpdcache_dir_entry_t refill_entry;
+                refill_entry         = dir_refill_entry_i;
+                refill_entry.pinned  = dir_refill_entry_i.pinned | dir_refill_entry_i.dirty;
+
                 dir_addr    = dir_refill_set_i;
                 dir_cs      = dir_refill_way_i;
                 dir_we      = dir_refill_way_i;
-                dir_wentry  = {HPDcacheCfg.u.ways{dir_refill_entry_i}};
+                dir_wentry  = {HPDcacheCfg.u.ways{refill_entry}};
             end
 
             //  Cache directory invalidate check from the NoC
@@ -522,6 +529,7 @@ import hpdcache_pkg::*;
                         wback: dir_cmo_updt_wback_i,
                         dirty: dir_cmo_updt_dirty_i,
                         fetch: dir_cmo_updt_fetch_i,
+                        pinned: (dir_cmo_updt_pinned_i | dir_cmo_updt_dirty_i),
                         tag  : dir_cmo_updt_tag_i
                     };
                 end
@@ -539,6 +547,7 @@ import hpdcache_pkg::*;
                         wback: dir_updt_wback_i,
                         dirty: dir_updt_dirty_i,
                         fetch: dir_updt_fetch_i,
+                        pinned: (dir_updt_pinned_i | dir_updt_dirty_i),
                         tag  : dir_updt_tag_i
                     };
                 end
@@ -646,6 +655,7 @@ import hpdcache_pkg::*;
         assign dir_wback[gen_i] = dir_rentry[gen_i].wback;
         assign dir_dirty[gen_i] = dir_rentry[gen_i].dirty;
         assign dir_fetch[gen_i] = dir_rentry[gen_i].fetch;
+        assign dir_pinned[gen_i] = dir_rentry[gen_i].pinned;
     end
 
 
@@ -666,6 +676,7 @@ import hpdcache_pkg::*;
         .sel_dir_wback_i          (dir_wback),
         .sel_dir_dirty_i          (dir_dirty),
         .sel_dir_fetch_i          (dir_fetch),
+        .sel_dir_pinned_i         (dir_pinned),
         .sel_victim_set_i         (dir_victim_set_i),
         .sel_victim_way_o         (dir_victim_way_o)
     );
@@ -970,6 +981,18 @@ import hpdcache_pkg::*;
         check_dirty_state: assert property (@(posedge clk_i) disable iff (!rst_ni || !init_q)
                 (dir_cs[gen_i] & ~dir_we[gen_i]) |=> (dir_dirty[gen_i] |-> dir_valid[gen_i])) else
                 $error("hpdcache_memctrl: wrong directory state - dirty but not valid");
+    end
+
+    for (gen_i = 0; gen_i < HPDcacheCfg.u.ways; gen_i++) begin : gen_check_dirty_pinned
+        check_dirty_pinned: assert property (@(posedge clk_i) disable iff (!rst_ni || !init_q)
+            (dir_cs[gen_i] & ~dir_we[gen_i]) |=> (dir_dirty[gen_i] |-> dir_pinned[gen_i])) else 
+            $error("hpdcache_memctrl: dirty but not pinned");
+    end
+
+    for (gen_i = 0; gen_i < HPDcacheCfg.u.ways; gen_i++) begin : gen_check_invalid_unpinned
+        check_invalid_unpinned: assert property (@(posedge clk_i) disable iff (!rst_ni || !init_q)
+            (dir_cs[gen_i] & ~dir_we[gen_i]) |=> (~dir_valid[gen_i] |-> ~dir_pinned[gen_i])) else 
+            $error("hpdcache_memctrl: invalid but pinned");
     end
 
     concurrent_dir_access_assert: assert property (@(posedge clk_i) disable iff (!rst_ni)

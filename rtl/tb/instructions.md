@@ -16,3 +16,4 @@ to run no regression checks
 ```
 make SHELL=/bin/zsh nonregression SEQUENCE=random LOG_LEVEL=1 NTRANSACTIONS=10000 NTESTS=32  
 ```
+

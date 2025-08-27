@@ -532,6 +532,7 @@ import hpdcache_pkg::*;
         wback   : ~refill_is_error_o & refill_wback_q,
         dirty   : 1'b0,
         fetch   : 1'b0,
+        pinned  : 1'b0,
         tag     : refill_tag_q,
         default :'0
     };

@@ -226,6 +226,7 @@ import hpdcache_pkg::*;
     input  logic                  cmo_dir_updt_wback_i,
     input  logic                  cmo_dir_updt_dirty_i,
     input  logic                  cmo_dir_updt_fetch_i,
+    input  logic                  cmo_dir_updt_pinned_i,
     input  hpdcache_tag_t         cmo_dir_updt_tag_i,
     output logic                  cmo_core_rsp_ready_o,
     input  logic                  cmo_core_rsp_valid_i,
@@ -294,6 +295,7 @@ import hpdcache_pkg::*;
     logic                    st2_dir_updt_wback_q, st2_dir_updt_wback_d;
     logic                    st2_dir_updt_dirty_q, st2_dir_updt_dirty_d;
     logic                    st2_dir_updt_fetch_q, st2_dir_updt_fetch_d;
+    logic                    st2_dir_updt_pinned_q, st2_dir_updt_pinned_d;
     //  }}}
 
     //  Definition of internal signals
@@ -579,11 +581,13 @@ import hpdcache_pkg::*;
         .st2_dir_updt_wback_i               (st2_dir_updt_wback_q),
         .st2_dir_updt_dirty_i               (st2_dir_updt_dirty_q),
         .st2_dir_updt_fetch_i               (st2_dir_updt_fetch_q),
+        .st2_dir_updt_pinned_i              (st2_dir_updt_pinned_q),
         .st2_dir_updt_o                     (st2_dir_updt_d),
         .st2_dir_updt_valid_o               (st2_dir_updt_valid_d),
         .st2_dir_updt_wback_o               (st2_dir_updt_wback_d),
         .st2_dir_updt_dirty_o               (st2_dir_updt_dirty_d),
         .st2_dir_updt_fetch_o               (st2_dir_updt_fetch_d),
+        .st2_dir_updt_pinned_o              (st2_dir_updt_pinned_d),
 
         .flush_busy_i,
         .st1_flush_check_hit_i              (flush_check_hit_i),
@@ -796,6 +800,7 @@ import hpdcache_pkg::*;
             st2_dir_updt_wback_q  <= st2_dir_updt_wback_d;
             st2_dir_updt_dirty_q  <= st2_dir_updt_dirty_d;
             st2_dir_updt_fetch_q  <= st2_dir_updt_fetch_d;
+            st2_dir_updt_pinned_q <= st2_dir_updt_pinned_d;
         end
     end
 
@@ -865,6 +870,7 @@ import hpdcache_pkg::*;
         .dir_updt_wback_i              (st2_dir_updt_wback_q),
         .dir_updt_dirty_i              (st2_dir_updt_dirty_q),
         .dir_updt_fetch_i              (st2_dir_updt_fetch_q),
+        .dir_updt_pinned_i             (st2_dir_updt_pinned_q),
 
         .dir_amo_match_i               (uc_dir_amo_match_i),
         .dir_amo_match_set_i           (uc_dir_amo_match_set_i),
@@ -914,6 +920,7 @@ import hpdcache_pkg::*;
         .dir_cmo_updt_wback_i          (cmo_dir_updt_wback_i),
         .dir_cmo_updt_dirty_i          (cmo_dir_updt_dirty_i),
         .dir_cmo_updt_fetch_i          (cmo_dir_updt_fetch_i),
+        .dir_cmo_updt_pinned_i         (cmo_dir_updt_pinned_i),
 
         .data_req_read_i               (st0_req_cachedata_read),
         .data_req_read_set_i           (st0_req_set),

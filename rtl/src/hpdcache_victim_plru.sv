@@ -52,6 +52,7 @@ import hpdcache_pkg::*;
     input  way_vector_t           sel_dir_wback_i,
     input  way_vector_t           sel_dir_dirty_i,
     input  way_vector_t           sel_dir_fetch_i,
+    input  way_vector_t           sel_dir_pinned_i,
     input  set_t                  sel_victim_set_i,
     output way_vector_t           sel_victim_way_o
 );
@@ -63,8 +64,12 @@ import hpdcache_pkg::*;
 
     way_vector_t updt_plru;
     logic        unused_available, plru_available, clean_available, dirty_available;
+    logic        plru_unpinned_available, clean_unpinned_available, dirty_unpinned_available;
     way_vector_t unused_ways, plru_ways, clean_ways, dirty_ways;
     way_vector_t unused_victim_way, plru_victim_way, clean_victim_way, dirty_victim_way;
+
+    way_vector_t plru_ways_unpinned, clean_ways_unpinned, dirty_ways_unpinned;
+    way_vector_t plru_victim_way_unpinned, clean_victim_way_unpinned, dirty_victim_way_unpinned;
     //  }}}
 
     //  Victim way selection
@@ -73,6 +78,10 @@ import hpdcache_pkg::*;
     assign plru_ways   = ~sel_dir_fetch_i &  sel_dir_valid_i & ~plru_q[sel_victim_set_i];
     assign clean_ways  = ~sel_dir_fetch_i &  sel_dir_valid_i & ~sel_dir_dirty_i;
     assign dirty_ways  = ~sel_dir_fetch_i &  sel_dir_valid_i &  sel_dir_dirty_i;
+
+    assign plru_ways_unpinned  = plru_ways  & ~sel_dir_pinned_i;
+    assign clean_ways_unpinned = clean_ways & ~sel_dir_pinned_i;
+    assign dirty_ways_unpinned = dirty_ways & ~sel_dir_pinned_i;
 
     hpdcache_prio_1hot_encoder #(.N(HPDcacheCfg.u.ways))
         unused_victim_select_i(
@@ -98,19 +107,49 @@ import hpdcache_pkg::*;
             .val_o     (dirty_victim_way)
         );
 
+    // new encoders to avoid pinned ways
+    hpdcache_prio_1hot_encoder #(.N(HPDcacheCfg.u.ways))
+        plru_victim_select_unpinned_i(
+            .val_i (plru_ways_unpinned),
+            .val_o (plru_victim_way_unpinned)
+        );
+
+    hpdcache_prio_1hot_encoder #(.N(HPDcacheCfg.u.ways))
+        clean_victim_select_unpinned_i(
+            .val_i (clean_ways_unpinned),
+            .val_o (clean_victim_way_unpinned)
+        );
+
+    hpdcache_prio_1hot_encoder #(.N(HPDcacheCfg.u.ways))
+        dirty_victim_select_unpinned_i(
+            .val_i (dirty_ways_unpinned),
+            .val_o (dirty_victim_way_unpinned)
+        );
+
     assign unused_available = |unused_ways;
     assign plru_available   = |plru_ways;
     assign clean_available  = |clean_ways;
     assign dirty_available  = |dirty_ways;
 
+    assign plru_unpinned_available   = |plru_ways_unpinned;
+    assign clean_unpinned_available  = |clean_ways_unpinned;
+    assign dirty_unpinned_available  = |dirty_ways_unpinned;
+
     always_comb
     begin : victim_way_selection_comb
         priority case (1'b1)
-            unused_available: sel_victim_way_o = unused_victim_way;
-            plru_available:   sel_victim_way_o = plru_victim_way;
-            clean_available:  sel_victim_way_o = clean_victim_way;
-            dirty_available:  sel_victim_way_o = dirty_victim_way;
-            default:          sel_victim_way_o = '0;
+            unused_available:           sel_victim_way_o = unused_victim_way;
+
+            // if there are unpinned ways, select among them
+            plru_unpinned_available:    sel_victim_way_o = plru_victim_way_unpinned;
+            clean_unpinned_available:   sel_victim_way_o = clean_victim_way_unpinned;
+            dirty_unpinned_available:   sel_victim_way_o = dirty_victim_way_unpinned;
+
+            // else, select among all ways
+            plru_available:             sel_victim_way_o = plru_victim_way;
+            clean_available:            sel_victim_way_o = clean_victim_way;
+            dirty_available:            sel_victim_way_o = dirty_victim_way;
+            default:                    sel_victim_way_o = '0;
         endcase
     end
     //  }}}
